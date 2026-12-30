@@ -1,7 +1,7 @@
 package com.example.rightplayer
 
-import android.app.Notification
 import android.app.NotificationChannel
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
@@ -14,7 +14,6 @@ import android.os.Build
 import android.os.IBinder
 
 class MusicService : Service() {
-
     private var player: MediaPlayer? = null
     private var volume = 0.6f
     private val binder = LocalBinder()

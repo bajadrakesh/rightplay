@@ -46,7 +46,7 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
 
-        findViewById(R.id.pickButton).setOnClickListener {
+        findViewById<Button>(R.id.pickButton).setOnClickListener {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "audio/*"
@@ -54,11 +54,11 @@ class MainActivity : Activity() {
             startActivityForResult(intent, pickCode)
         }
 
-        findViewById(R.id.playPauseButton).setOnClickListener {
+        findViewById<Button>(R.id.playPauseButton).setOnClickListener {
             service?.togglePause()
         }
 
-        findViewById(R.id.volumeBar).setOnSeekBarChangeListener(
+        findViewById<SeekBar>(R.id.volumeBar).setOnSeekBarChangeListener(
             object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
                     volume = value / 100f
@@ -82,7 +82,7 @@ class MainActivity : Activity() {
                 pendingUri = uri
                 bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)
             }
-            findViewById(R.id.songName).text = "Playing in right ear"
+            findViewById<TextView>(R.id.songName).text = "Playing in right ear"
         }
     }
 

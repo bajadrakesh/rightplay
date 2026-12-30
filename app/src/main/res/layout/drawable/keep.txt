@@ -1,1 +1,2 @@
 ok
+ic_app_logo.png

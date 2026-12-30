@@ -21,6 +21,7 @@ import android.widget.TextView
 class MainActivity : Activity() {
 
     private var service: MusicService? = null
+    private var bound = false
     private var songs: List<Song> = emptyList()
     private var startIndex = -1
 
@@ -35,8 +36,10 @@ class MainActivity : Activity() {
                 startIndex = -1
             }
         }
+
         override fun onServiceDisconnected(name: ComponentName?) {
             service = null
+            bound = false
         }
     }
 
@@ -75,7 +78,11 @@ class MainActivity : Activity() {
         })
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         loadSongs()
     }
@@ -90,7 +97,8 @@ class MainActivity : Activity() {
                 val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                 val titleCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                 while (c.moveToNext()) {
-                    list.add(Song(c.getString(titleCol), ContentUris.withAppendedId(collection, c.getLong(idCol))))
+                    val title = c.getString(titleCol) ?: "Unknown"
+                    list.add(Song(title, ContentUris.withAppendedId(collection, c.getLong(idCol))))
                 }
             }
         } catch (e: SecurityException) {
@@ -106,14 +114,18 @@ class MainActivity : Activity() {
 
     private fun startSong(position: Int) {
         val serviceIntent = Intent(this, MusicService::class.java)
-        startForegroundService(serviceIntent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent)
+        } else {
+            startService(serviceIntent)
+        }
         val s = service
         if (s != null) {
             s.songs = songs
             s.playAt(position)
         } else {
             startIndex = position
-            bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)
+            bound = bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)
         }
     }
 
@@ -125,7 +137,10 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (service != null) unbindService(connection)
+        if (bound) {
+            unbindService(connection)
+            bound = false
+        }
         super.onDestroy()
     }
 }

@@ -45,37 +45,44 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        try {
+            setContentView(R.layout.activity_main)
 
-        val perms = mutableListOf<String>()
-        if (Build.VERSION.SDK_INT >= 33) {
-            perms.add(Manifest.permission.READ_MEDIA_AUDIO)
-            perms.add(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            perms.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            val perms = mutableListOf<String>()
+            if (Build.VERSION.SDK_INT >= 33) {
+                perms.add(Manifest.permission.READ_MEDIA_AUDIO)
+                perms.add(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                perms.add(Manifest.permission.READ_EXTERNAL_STORAGE)
+            }
+            val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+            if (missing.isEmpty()) loadSongs() else requestPermissions(missing.toTypedArray(), 7)
+
+            findViewById<Button>(R.id.playPauseButton)?.setOnClickListener { service?.togglePause() }
+            findViewById<Button>(R.id.nextButton)?.setOnClickListener { service?.next() }
+            findViewById<Button>(R.id.prevButton)?.setOnClickListener { service?.prev() }
+
+            findViewById<SeekBar>(R.id.volumeBar)?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    service?.setVolume(value / 100f)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+
+            findViewById<SeekBar>(R.id.panBar)?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
+                    service?.setPan(value / 100f)
+                }
+                override fun onStartTrackingTouch(bar: SeekBar?) {}
+                override fun onStopTrackingTouch(bar: SeekBar?) {}
+            })
+        } catch (e: Throwable) {
+            val errorView = TextView(this)
+            errorView.text = "Crash: ${e::class.java.simpleName}\n${e.message}"
+            errorView.setPadding(32, 64, 32, 32)
+            setContentView(errorView)
         }
-        val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isEmpty()) loadSongs() else requestPermissions(missing.toTypedArray(), 7)
-
-        findViewById<Button>(R.id.playPauseButton).setOnClickListener { service?.togglePause() }
-        findViewById<Button>(R.id.nextButton).setOnClickListener { service?.next() }
-        findViewById<Button>(R.id.prevButton).setOnClickListener { service?.prev() }
-
-        findViewById<SeekBar>(R.id.volumeBar).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                service?.setVolume(value / 100f)
-            }
-            override fun onStartTrackingTouch(bar: SeekBar?) {}
-            override fun onStopTrackingTouch(bar: SeekBar?) {}
-        })
-
-        findViewById<SeekBar>(R.id.panBar).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                service?.setPan(value / 100f)
-            }
-            override fun onStartTrackingTouch(bar: SeekBar?) {}
-            override fun onStopTrackingTouch(bar: SeekBar?) {}
-        })
     }
 
     override fun onRequestPermissionsResult(
@@ -102,12 +109,12 @@ class MainActivity : Activity() {
                 }
             }
         } catch (e: SecurityException) {
-            findViewById<TextView>(R.id.songName).text = "Music permission needed"
+            findViewById<TextView>(R.id.songName)?.text = "Music permission needed"
         }
         songs = list
         service?.songs = list
 
-        val listView = findViewById<ListView>(R.id.songList)
+        val listView = findViewById<ListView>(R.id.songList) ?: return
         listView.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, list.map { it.title })
         listView.setOnItemClickListener { _, _, position, _ -> startSong(position) }
     }
@@ -132,7 +139,7 @@ class MainActivity : Activity() {
     private fun showTitle() {
         val s = service ?: return
         if (s.index in songs.indices) {
-            findViewById<TextView>(R.id.songName).text = songs[s.index].title
+            findViewById<TextView>(R.id.songName)?.text = songs[s.index].title
         }
     }
 

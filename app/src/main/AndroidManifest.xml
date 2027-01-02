@@ -9,6 +9,7 @@
 
     <application
         android:label="RightPlayer"
+        android:icon="@drawable/logo"
         android:theme="@android:style/Theme.Material.Light.DarkActionBar">
 
         <activity
